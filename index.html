@@ -149,6 +149,15 @@
   .icon-btn:hover { background: rgba(255, 255, 255, 0.07); }
   .icon-btn:active { transform: scale(0.94); }
 
+  /* ---------------- v1.3 업무 링크·대시보드 모드 ---------------- */
+  a.tlink { color: inherit; text-decoration: none; border-bottom: 1px dashed rgba(140, 180, 255, 0.45); padding: 2px 0; }
+  a.tlink:active { color: var(--blue); }
+  a.tlink .tgo { color: var(--blue); font-size: 0.85em; }
+  .icon-btn.on { background: rgba(76, 141, 255, 0.18); border-color: rgba(76, 141, 255, 0.5); }
+  .app { transition: opacity 0.6s ease, filter 0.6s ease; }
+  body.night .app { opacity: 0.22; filter: saturate(0.4); }
+  body.dash .clock { font-size: 22px; font-weight: 700; }
+
   /* ---------------- v1.2 배지·팀원 ---------------- */
   .stats {
     display: flex;
@@ -583,6 +592,7 @@
     <div class="top-right">
       <span class="conn" id="conn"><span class="dot"></span><span id="connText">확인 중</span></span>
       <span class="clock" id="clock">--:--</span>
+      <button class="icon-btn" id="dashBtn" aria-label="대시보드 모드" title="대시보드 모드(상시 현황판)">📺</button>
       <button class="icon-btn" id="openSettings" aria-label="설정">⚙️</button>
     </div>
   </header>
@@ -1141,6 +1151,11 @@
     s = s.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?]|$)/g, '$1<em>$2</em>');
     s = s.replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?]|$)/g, '$1<em>$2</em>');
     s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1');
+    // v1.3 업무 링크 토큰 {{L:uuid32}}제목{{/L}} → 네이버웍스 업무 화면 링크 (주소는 PC가 보낸 목록 주소로만 만든다)
+    s = s.replace(/\{\{L:([0-9a-f]{32})\}\}(.*?)\{\{\/L\}\}/g, function (m, id, label) {
+      var href = taskUrl(id);
+      return href ? '<a class="tlink" href="' + escapeHtml(href) + '" target="_blank" rel="noopener">' + label + ' <span class="tgo">↗</span></a>' : label;
+    });
     return s;
   }
 
@@ -1405,6 +1420,22 @@
     peopleEl.innerHTML = html.length ? html.join('') : '<div class="people-empty">남은 업무가 있는 팀원이 없습니다.</div>';
   }
 
+  /** 업무 ID(32자) → 네이버웍스 업무 상세 주소. PC 데이터에 목록 주소가 없으면 '' */
+  function taskUrl(id) {
+    if (!data || !data.link || !data.dom || !/^[0-9a-f]{32}$/.test(id || '')) return '';
+    if (!/^https:\/\/project\.worksmobile\.com\//.test(data.link)) return '';
+    var uuid = id.slice(0, 8) + '-' + id.slice(8, 12) + '-' + id.slice(12, 16) + '-' + id.slice(16, 20) + '-' + id.slice(20);
+    return data.link + '?domainId=' + encodeURIComponent(data.dom) + '&taskId=t-' + encodeURIComponent(data.dom) + '-' + uuid;
+  }
+
+  /** 제목을 링크 토큰으로 감싼다(ID가 32자일 때만) */
+  function linked(id, title) {
+    return /^[0-9a-f]{32}$/.test(id || '') ? '{{L:' + id + '}}' + title + '{{/L}}' : title;
+  }
+
+  /** '바뀐 것' 비교용 키 — 예전 12자 ID와 새 32자 ID 모두 끝 12자로 맞춘다 */
+  function cmpKey(id) { return String(id || '').slice(-12); }
+
   function taskLine(row, withOwner) {
     var bits = [];
     var b = dueBucket(row[4]);
@@ -1412,7 +1443,7 @@
     if (withOwner) bits.push(ownerNames(row[2]).join(', ') || '담당 없음');
     if (row[5]) bits.push(row[5]);
     if (row[6]) bits.push(row[6]);
-    return '- ' + row[1] + (bits.length ? ' (' + bits.join(' · ') + ')' : '');
+    return '- ' + linked(row[0], row[1]) + (bits.length ? ' (' + bits.join(' · ') + ')' : '');
   }
 
   function openPerson(name) {
@@ -1438,7 +1469,7 @@
     var done = (data.done || []).filter(function (row) { return row[2].indexOf(i) >= 0; });
     if (done.length) {
       lines.push('**최근 7일 완료** — ' + done.length + '건');
-      done.slice(0, 8).forEach(function (row) { lines.push('- ' + row[1] + ' (' + md(row[3]) + ' 완료)'); });
+      done.slice(0, 8).forEach(function (row) { lines.push('- ' + linked(row[0], row[1]) + ' (' + md(row[3]) + ' 완료)'); });
     }
     if (!mine.length && !done.length) lines.push('남은 업무가 없습니다.');
     showResult({ cmd: 'local:person:' + name, summary: lines.join('\n'), updatedAt: data.at, meta: {} }, false,
@@ -1451,9 +1482,9 @@
     var out = { first: !base, total: 0, added: [], done: [], gone: [], changed: [], baseAt: base && base.at };
     if (!base || !data) return out;
     var cur = {};
-    data.open.forEach(function (row) { cur[row[0]] = row; });
+    data.open.forEach(function (row) { cur[cmpKey(row[0])] = row; });
     var doneIds = {};
-    (data.done || []).forEach(function (row) { doneIds[row[0]] = row; });
+    (data.done || []).forEach(function (row) { doneIds[cmpKey(row[0])] = row; });
     Object.keys(cur).forEach(function (id) {
       var row = cur[id];
       var old = base.tasks[id];
@@ -1467,7 +1498,7 @@
     });
     Object.keys(base.tasks).forEach(function (id) {
       if (cur[id]) return;
-      if (doneIds[id]) out.done.push({ title: base.tasks[id].title, owners: base.tasks[id].owners });
+      if (doneIds[id]) out.done.push({ title: base.tasks[id].title, owners: base.tasks[id].owners, id: doneIds[id][0] });
       // 데이터가 용량 때문에 일부 생략된 날은 '빠짐'을 판단할 수 없으므로 건너뛴다
       else if (!data.cut) out.gone.push({ title: base.tasks[id].title, owners: base.tasks[id].owners });
     });
@@ -1479,7 +1510,7 @@
     if (!data) return;
     var tasks = {};
     data.open.forEach(function (row) {
-      tasks[row[0]] = { title: row[1], owners: ownerNames(row[2]).join(', '), st: row[3] || '', due: row[4] || '' };
+      tasks[cmpKey(row[0])] = { title: row[1], owners: ownerNames(row[2]).join(', '), st: row[3] || '', due: row[4] || '' };
     });
     saveJson(BASE_KEY, { at: new Date().toISOString(), dataAt: data.at, tasks: tasks });
   }
@@ -1505,12 +1536,12 @@
         }
         if (ch.done.length) {
           lines.push('**완료됨** — ' + ch.done.length + '건');
-          ch.done.forEach(function (t) { lines.push('- ' + t.title + (t.owners ? ' (' + t.owners + ')' : '')); });
+          ch.done.forEach(function (t) { lines.push('- ' + linked(t.id, t.title) + (t.owners ? ' (' + t.owners + ')' : '')); });
           lines.push('');
         }
         if (ch.changed.length) {
           lines.push('**변경됨** — ' + ch.changed.length + '건');
-          ch.changed.forEach(function (c) { lines.push('- ' + c.row[1] + ' — ' + c.diffs.join(' · ')); });
+          ch.changed.forEach(function (c) { lines.push('- ' + linked(c.row[0], c.row[1]) + ' — ' + c.diffs.join(' · ')); });
           lines.push('');
         }
         if (ch.gone.length) {
@@ -1598,7 +1629,7 @@
   });
 
   document.getElementById('copyResult').addEventListener('click', function () {
-    var text = els.resultSheet.dataset.summary || '';
+    var text = (els.resultSheet.dataset.summary || '').replace(/\{\{L:[0-9a-f]{32}\}\}|\{\{\/L\}\}/g, '');
     if (!text) { toast('복사할 내용이 없습니다.'); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
@@ -1663,7 +1694,7 @@
 
   // 현장 디버깅용 (iPad 사파리 콘솔에서 확인 가능)
   window.__streamdeck = {
-    version: '1.2.0',
+    version: '1.3.0',
     mdToHtml: mdToHtml,
     showResult: showResult,
     openSettings: openSettings,
@@ -1674,14 +1705,74 @@
   setInterval(tickClock, 1000);
   checkConnection();
   // 홈 화면 앱으로 다시 돌아오면 연결 상태를 새로 확인하고, 켜 두는 동안 1분마다 갱신
+  /* ---------------- v1.3 대시보드 모드 ---------------- */
+  // 켜면: 30초마다 데이터 새로고침 · 화면 꺼짐 방지(Wake Lock, 지원 기기) · 밤 22~07시 화면 어둡게(터치하면 5분간 밝게)
+  var DASH_KEY = 'streamdeck.dashboard.v1';
+  var dashOn = !!loadJson(DASH_KEY);
+  var wakeLock = null;
+  var wokeUntil = 0;
+
+  function requestWake() {
+    if (!dashOn || document.visibilityState !== 'visible') return;
+    if (!('wakeLock' in navigator)) return;
+    navigator.wakeLock.request('screen').then(function (lock) {
+      wakeLock = lock;
+      lock.addEventListener('release', function () { wakeLock = null; });
+    }).catch(function () { /* 거부·미지원 시 자동 잠금 설정으로 대신 */ });
+  }
+
+  function releaseWake() {
+    if (wakeLock) { try { wakeLock.release(); } catch (err) { /* 무시 */ } wakeLock = null; }
+  }
+
+  function updateNight() {
+    var h = new Date().getHours();
+    var night = dashOn && (h >= 22 || h < 7) && Date.now() > wokeUntil;
+    document.body.classList.toggle('night', night);
+  }
+
+  function applyDash(showToast) {
+    document.body.classList.toggle('dash', dashOn);
+    document.getElementById('dashBtn').classList.toggle('on', dashOn);
+    if (dashOn) requestWake(); else releaseWake();
+    updateNight();
+    if (showToast) {
+      toast(dashOn
+        ? ('대시보드 모드 켜짐 · 30초마다 갱신' + ('wakeLock' in navigator ? '' : ' · 설정 > 디스플레이 > 자동 잠금을 ‘안 함’으로'))
+        : '대시보드 모드 꺼짐');
+    }
+  }
+
+  document.getElementById('dashBtn').addEventListener('click', function () {
+    dashOn = !dashOn;
+    saveJson(DASH_KEY, dashOn);
+    applyDash(true);
+    if (dashOn) loadData();
+  });
+
+  // 밤에 어두워진 화면은 첫 터치로 밝히기만 하고(버튼이 눌리지 않게) 5분간 유지
+  document.addEventListener('click', function (event) {
+    if (!document.body.classList.contains('night')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    wokeUntil = Date.now() + 5 * 60 * 1000;
+    updateNight();
+  }, true);
+
   renderDeck();   // 기기에 저장된 마지막 데이터로 먼저 그리고
   loadData();     // 서버의 최신 데이터로 다시 그린다
+  applyDash(false);
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') { checkConnection(); loadData(); }
+    if (document.visibilityState === 'visible') { checkConnection(); loadData(); requestWake(); }
   });
+  var ticks = 0;
   setInterval(function () {
-    if (!active && document.visibilityState === 'visible') { checkConnection(); loadData(); }
-  }, 60000);
+    ticks += 1;
+    updateNight();
+    if (active || document.visibilityState !== 'visible') return;
+    if (dashOn || ticks % 2 === 0) loadData();      // 대시보드 30초, 평소 1분
+    if (ticks % 2 === 0) checkConnection();
+  }, 30000);
 
   if (!configured()) {
     setTimeout(openSettings, 400);
