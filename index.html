@@ -645,8 +645,9 @@
 
   var STORE_KEY = 'streamdeck.config.v1';
   var LAST_KEY = 'streamdeck.lastResult.v1';
-  var POLL_MS = 2000;
-  var TIMEOUT_MS = 150000;
+  var POLL_MS = 1500;
+  var TIMEOUT_MS = 90000;            // v1.1: PC가 30초마다 확인하므로 90초면 충분
+  var SNAP_FRESH_MS = 15 * 60 * 1000; // PC가 미리 올려 둔 요약이 15분 이내면 바로 보여 준다
 
   var els = {
     conn: document.getElementById('conn'),
@@ -839,7 +840,43 @@
     if (active && active.timer) clearInterval(active.timer);
   }
 
-  function run(cmd) {
+  function ageText(iso) {
+    var t = Date.parse(iso || '');
+    if (!t) return '';
+    var sec = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (sec < 60) return sec + '초 전';
+    if (sec < 3600) return Math.round(sec / 60) + '분 전';
+    return Math.round(sec / 3600) + '시간 전';
+  }
+
+  /**
+   * v1.1 빠른 경로: PC가 30초마다 미리 올려 둔 요약을 바로 읽어 보여 준다(약 1초).
+   * 없거나 15분보다 오래됐으면 예전처럼 PC에 새로 읽기를 요청한다.
+   */
+  function runFast(cmd, title) {
+    setTileState(cmd, 'running', '불러오는 중');
+    active = { cmd: cmd, id: '', startedAt: Date.now(), timer: null, cancelled: false, gotJob: true, isLatest: true };
+    startElapsed();
+    api({ action: 'latest', cmd: cmd }).then(function (res) {
+      stopElapsed();
+      active = null;
+      var job = res && res.ok && res.job;
+      var at = job && Date.parse(job.updatedAt || job.createdAt);
+      if (job && job.status === 'done' && at && Date.now() - at < SNAP_FRESH_MS) {
+        showResult(job, false, 'PC 자동 갱신 · ' + ageText(job.updatedAt) + ' — 더 최신이 필요하면 ‘다시 실행’');
+        setTileState(cmd, 'ok', ageText(job.updatedAt));
+        storeLast(job);
+        return;
+      }
+      run(cmd, { force: true });
+    }).catch(function () {
+      stopElapsed();
+      active = null;
+      run(cmd, { force: true });
+    });
+  }
+
+  function run(cmd, opts) {
     if (active) {
       toast('이미 실행 중입니다. 잠시만 기다려 주세요.');
       return;
@@ -852,6 +889,11 @@
 
     var title = cmd === 'naverworks_due' ? '⏰ 오늘·내일 마감'
       : cmd === 'latest' ? '🔄 마지막 결과' : '📊 팀원 업무 현황';
+
+    if (cmd !== 'latest' && !(opts && opts.force)) {
+      runFast(cmd, title);
+      return;
+    }
 
     if (cmd === 'latest') {
       setTileState(cmd, 'running', '불러오는 중');
@@ -1237,7 +1279,8 @@
   document.getElementById('rerunResult').addEventListener('click', function () {
     var cmd = els.resultSheet.dataset.cmd || 'naverworks_status';
     closeSheets();
-    run(cmd === 'latest' ? 'latest' : cmd);
+    // '다시 실행'은 미리 만든 요약 대신 PC에 지금 새로 읽기를 요청한다
+    run(cmd === 'latest' ? 'latest' : cmd, { force: true });
   });
 
   document.getElementById('copyResult').addEventListener('click', function () {
@@ -1279,8 +1322,16 @@
     ping().then(function (res) {
       if (res && res.ok) {
         var c = (res.queue && res.queue.counts) || {};
-        setConn('ok', '연결됨');
-        els.footLeft.textContent = '연결됨 · 대기 ' + (c.pending || 0) + '건 · PC 크롬이 1분마다 확인합니다.';
+        var snapAge = res.snapshotAt ? Date.now() - Date.parse(res.snapshotAt) : Infinity;
+        if (snapAge < 3 * 60 * 1000) {
+          setConn('ok', 'PC 연결됨');
+          els.footLeft.textContent = 'PC 자동 갱신 ' + ageText(res.snapshotAt) + ' · 버튼을 누르면 바로 열립니다.';
+        } else {
+          setConn('warn', 'PC 응답 없음');
+          els.footLeft.textContent = res.snapshotAt
+            ? 'PC 마지막 갱신 ' + ageText(res.snapshotAt) + ' · PC 크롬이 켜져 있는지, 네이버웍스에 로그인돼 있는지 확인하세요.'
+            : '서버 연결됨 · PC 확장프로그램(v1.1)의 자동 갱신 기록이 아직 없습니다.';
+        }
       } else {
         setConn('err', '오류');
         els.footLeft.textContent = (res && (res.message || res.error)) || '중계 서버 오류';
@@ -1297,7 +1348,7 @@
 
   // 현장 디버깅용 (iPad 사파리 콘솔에서 확인 가능)
   window.__streamdeck = {
-    version: '1.0.0',
+    version: '1.1.0',
     mdToHtml: mdToHtml,
     showResult: showResult,
     openSettings: openSettings,
@@ -1307,6 +1358,11 @@
   tickClock();
   setInterval(tickClock, 1000);
   checkConnection();
+  // 홈 화면 앱으로 다시 돌아오면 연결 상태를 새로 확인하고, 켜 두는 동안 1분마다 갱신
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') checkConnection();
+  });
+  setInterval(function () { if (!active && document.visibilityState === 'visible') checkConnection(); }, 60000);
 
   if (!configured()) {
     setTimeout(openSettings, 400);
