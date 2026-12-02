@@ -1030,6 +1030,9 @@
     var meta = [];
     if (job.updatedAt) meta.push(fmtWhen(job.updatedAt) + ' 기준');
     if (job.meta && job.meta.engine) meta.push(job.meta.engine);
+    // 확장이 네이버웍스를 어떻게 읽었는지: api-direct(탭 없이 직접) / api-tab(네이버웍스 탭 경유)
+    if (job.meta && job.meta.source === 'api-direct') meta.push('탭 없이 직접 읽음');
+    else if (job.meta && job.meta.source === 'api-tab') meta.push('네이버웍스 탭 경유');
     if (job.meta && job.meta.taskCount !== undefined) meta.push(job.meta.taskCount + '건');
     if (job.meta && job.meta.elapsedMs) meta.push((Math.round(job.meta.elapsedMs / 100) / 10) + '초');
     els.resultMeta.textContent = meta.join(' · ') + (note ? ' — ' + note : '');
@@ -1323,7 +1326,8 @@
       if (res && res.ok) {
         var c = (res.queue && res.queue.counts) || {};
         var snapAge = res.snapshotAt ? Date.now() - Date.parse(res.snapshotAt) : Infinity;
-        if (snapAge < 3 * 60 * 1000) {
+        // 확장은 내용이 그대로면 5분마다 올리므로 6분 넘게 소식이 없을 때만 '응답 없음'
+        if (snapAge < 6 * 60 * 1000) {
           setConn('ok', 'PC 연결됨');
           els.footLeft.textContent = 'PC 자동 갱신 ' + ageText(res.snapshotAt) + ' · 버튼을 누르면 바로 열립니다.';
         } else {
@@ -1348,7 +1352,7 @@
 
   // 현장 디버깅용 (iPad 사파리 콘솔에서 확인 가능)
   window.__streamdeck = {
-    version: '1.1.0',
+    version: '1.1.1',
     mdToHtml: mdToHtml,
     showResult: showResult,
     openSettings: openSettings,
