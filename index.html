@@ -155,7 +155,8 @@
   a.tlink .tgo { color: var(--blue); font-size: 0.85em; }
   .icon-btn.on { background: rgba(76, 141, 255, 0.18); border-color: rgba(76, 141, 255, 0.5); }
   .app { transition: opacity 0.6s ease, filter 0.6s ease; }
-  body.night .app { opacity: 0.22; filter: saturate(0.4); }
+  /* 밤: 글자는 선명하게 두고 전체 밝기만 낮춘다 */
+  body.night .app { filter: brightness(0.62); }
   body.dash .clock { font-size: 22px; font-weight: 700; }
 
   /* ---------------- v1.2 배지·팀원 ---------------- */
@@ -195,13 +196,41 @@
     gap: 14px;
     align-content: start;
   }
+  /* 사파리에서 버튼은 글자 길이만큼 넓어지므로 폭을 칸에 고정하고 넘치는 글자는 … 처리 */
+  .people > .person { width: 100%; min-width: 0; max-width: 100%; overflow: hidden; }
   .person .pstat span { white-space: nowrap; }
-  .person .ptasks { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--line); }
-  .person .ptask { display: flex; align-items: baseline; gap: 7px; font-size: 14.5px; color: #d5e0ec; min-width: 0; }
-  .person .ptask .pd { flex: none; font-size: 12.5px; font-weight: 700; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .person .pstat2 { font-size: 13px; color: #8d9aad; }
+  .person .ptasks { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); width: 100%; min-width: 0; }
+  .person .ptask { display: flex; align-items: baseline; gap: 8px; font-size: 15px; color: #d5e0ec; width: 100%; min-width: 0; }
+  .person .ptask .pd { flex: none; min-width: 36px; font-size: 13px; font-weight: 700; color: #94a3b8; font-variant-numeric: tabular-nums; }
   .person .ptask .pd.red { color: var(--red); }
   .person .ptask .pd.amber { color: var(--amber); }
-  .person .ptask .pt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .person .ptask .pt { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .person .ptask.extra { display: none; }
+  .icon-btn svg { display: block; }
+
+  /* ---------------- v1.5 대시보드 모드: 멀리서 보는 상시 현황판 ---------------- */
+  body.dash .deck .tile { min-height: 0; padding: 18px 22px 16px; }
+  body.dash .deck .tile .desc,
+  body.dash .deck .tile .row-bottom { display: none; }
+  body.dash .deck .tile .ico { font-size: 26px; }
+  body.dash .deck .tile .label { font-size: 19px; margin-bottom: 2px; }
+  body.dash .deck .tile-main { gap: 10px; }
+  body.dash .deck .stats { margin-top: 6px; gap: 4px 18px; font-size: 16px; color: #c8d4e3; }
+  body.dash .deck .stats .n b { font-size: 46px; letter-spacing: -1px; }
+  body.dash .people-head { font-size: 16px; color: #c8d4e3; }
+  body.dash .people { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); flex: 1; grid-auto-rows: 1fr; align-content: stretch; min-height: 0; }
+  body.dash .person { justify-content: flex-start; }
+  body.dash .person .ptask.extra2 { display: flex; }
+  .person .ptask.extra2 { display: none; }
+  body.dash .person { padding: 18px 20px 16px; gap: 10px; }
+  body.dash .person .pname { font-size: 24px; }
+  body.dash .person .pstat { font-size: 16px; color: #c8d4e3; }
+  body.dash .person .pstat b { font-size: 22px; }
+  body.dash .person .ptask { font-size: 17.5px; color: #eef3f9; }
+  body.dash .person .ptask .pd { font-size: 15px; min-width: 42px; }
+  body.dash .person .ptask.extra { display: flex; }
+  body.dash footer.hintline { display: none; }
   .people-empty { color: #66738a; font-size: 13px; padding: 8px 4px; }
   .person {
     border: 1px solid var(--line);
@@ -498,7 +527,9 @@
   .tsec-h.red { color: #ff8a8a; }
   .tsec-h.amber { color: #ffd479; }
   .tsec-h.green { color: #6fe3b8; }
-  .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px; }
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 10px; }
+  .tgrid > * { min-width: 0; max-width: 100%; overflow: hidden; }
+  .tcard .tm .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .tcard {
     position: relative; display: block; text-decoration: none; color: var(--text);
     border: 1px solid var(--line); border-radius: 16px; padding: 14px 44px 13px 16px;
@@ -643,8 +674,12 @@
     <div class="top-right">
       <span class="conn" id="conn"><span class="dot"></span><span id="connText">확인 중</span></span>
       <span class="clock" id="clock">--:--</span>
-      <button class="icon-btn" id="dashBtn" aria-label="대시보드 모드" title="대시보드 모드(상시 현황판)">📺</button>
-      <button class="icon-btn" id="openSettings" aria-label="설정">⚙️</button>
+      <button class="icon-btn" id="dashBtn" aria-label="대시보드 모드" title="대시보드 모드(상시 현황판)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      </button>
+      <button class="icon-btn" id="openSettings" aria-label="설정">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -1463,18 +1498,20 @@
       var p = 0, over = 0;
       mine.forEach(function (row) { if (row[3] === 'p') p++; if (dueBucket(row[4]) === 'overdue') over++; });
       // 가장 급한 2건(기한 빠른 순, 기한 없는 것은 뒤) — data.open 은 이미 기한순
-      var top = mine.filter(function (r) { return r[4]; }).concat(mine.filter(function (r) { return !r[4]; })).slice(0, 2);
-      var topHtml = top.map(function (r) {
+      // 기한 빠른 순 6건(평소 2건만 보이고 대시보드 모드에서 6건)
+      var top = mine.filter(function (r) { return r[4]; }).concat(mine.filter(function (r) { return !r[4]; })).slice(0, 6);
+      var topHtml = top.map(function (r, k) {
         var b = dueBucket(r[4]);
         var cls = b === 'overdue' ? 'red' : (b === 'today' || b === 'tomorrow') ? 'amber' : '';
         var dl = r[4] ? (b === 'today' ? '오늘' : b === 'tomorrow' ? '내일' : md(r[4])) : '—';
-        return '<span class="ptask"><span class="pd ' + cls + '">' + escapeHtml(dl) + '</span><span class="pt">' + escapeHtml(r[1]) + '</span></span>';
+        return '<span class="ptask' + (k >= 4 ? ' extra2' : k >= 2 ? ' extra' : '') + '"><span class="pd ' + cls + '">' + escapeHtml(dl) +
+          '</span><span class="pt">' + escapeHtml(r[1]) + '</span></span>';
       }).join('');
       html.push('<button class="person' + (over ? ' alert' : '') + '" data-person="' + escapeHtml(name) + '">' +
         '<span class="pname">' + escapeHtml(name) + '</span>' +
         '<span class="pstat"><span><b>' + mine.length + '</b>건 남음</span> · <span>진행 ' + p + '</span>' +
-        (over ? ' · <span class="bad">지남 ' + over + '</span>' : '') +
-        (doneN ? ' · <span>7일 완료 ' + doneN + '</span>' : '') + '</span>' +
+        (over ? ' · <span class="bad">지남 ' + over + '</span>' : '') + '</span>' +
+        (doneN ? '<span class="pstat2">최근 7일 완료 ' + doneN + '건</span>' : '') +
         (topHtml ? '<span class="ptasks">' + topHtml + '</span>' : '') + '</button>');
     });
     peopleEl.innerHTML = html.length ? html.join('') : '<div class="people-empty">남은 업무가 있는 팀원이 없습니다.</div>';
@@ -1827,7 +1864,7 @@
 
   // 현장 디버깅용 (iPad 사파리 콘솔에서 확인 가능)
   window.__streamdeck = {
-    version: '1.4.0',
+    version: '1.5.0',
     mdToHtml: mdToHtml,
     showResult: showResult,
     openSettings: openSettings,
