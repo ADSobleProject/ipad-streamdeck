@@ -149,8 +149,67 @@
   .icon-btn:hover { background: rgba(255, 255, 255, 0.07); }
   .icon-btn:active { transform: scale(0.94); }
 
+  /* ---------------- v1.2 배지·팀원 ---------------- */
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    margin-top: 12px;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: #a9b8ca;
+    word-break: keep-all;
+  }
+  .stats:empty { display: none; }
+  .stats .n { white-space: nowrap; }
+  .stats .n b { font-size: 26px; font-weight: 800; color: var(--text); margin-right: 4px; letter-spacing: -0.5px; }
+  .stats .n.bad b { color: var(--red); }
+  .stats .n.warn b { color: var(--amber); }
+  .stats .n.zero b { color: #5d6a7d; }
+  .tile.alert { border-color: rgba(255, 107, 107, 0.55); box-shadow: 0 0 0 1px rgba(255, 107, 107, 0.22), 0 24px 60px -40px rgba(255, 107, 107, 0.7); }
+  .tile[data-cmd="changes"] { --glow: rgba(56, 211, 159, 0.18); }
+
+  .people-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 24px 4px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .people-head span:last-child { font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 14px;
+  }
+  .people-empty { color: #66738a; font-size: 13px; padding: 8px 4px; }
+  .person {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px 16px 14px;
+    min-height: 96px;
+    background: linear-gradient(165deg, #161e2a 0%, #10161f 100%);
+    color: var(--text);
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 0.12s ease, border-color 0.2s ease;
+  }
+  .person:active { transform: scale(0.97); }
+  .person .pname { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
+  .person .pstat { font-size: 12.5px; color: #a9b8ca; font-variant-numeric: tabular-nums; line-height: 1.5; word-break: keep-all; }
+  .person .pstat b { color: var(--text); font-size: 15px; }
+  .person .pstat .bad { color: var(--red); font-weight: 700; }
+  .person.alert { border-color: rgba(255, 107, 107, 0.5); }
+
   .deck {
-    flex: 1;
+    flex: none;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
@@ -534,7 +593,8 @@
       <span class="ico">📊</span>
       <span>
         <span class="label">팀원 업무 현황</span>
-        <span class="desc">담당자별 진행 중·시작 전·기한 지남을 한눈에</span>
+        <span class="desc">담당자별 진행 중·시작 전·기한 지남</span>
+        <span class="stats" data-stats></span>
       </span>
       </span>
       <span class="row-bottom">
@@ -549,6 +609,7 @@
       <span>
         <span class="label">오늘·내일 마감</span>
         <span class="desc">오늘·내일·지난 기한만 골라서</span>
+        <span class="stats" data-stats></span>
       </span>
       </span>
       <span class="row-bottom">
@@ -557,12 +618,13 @@
       </span>
     </button>
 
-    <button class="tile wide" id="tileLatest" data-cmd="latest">
+    <button class="tile wide" id="tileChanges" data-cmd="changes">
       <span class="tile-main">
-      <span class="ico">🔄</span>
+      <span class="ico">🆕</span>
       <span>
-        <span class="label">마지막 결과 다시 보기</span>
-        <span class="desc">PC 없이도 서버에 저장된 최근 결과를 바로</span>
+        <span class="label">지난번 이후 바뀐 것</span>
+        <span class="desc">새 업무·완료·기한/상태/담당 변경</span>
+        <span class="stats" data-stats></span>
       </span>
       </span>
       <span class="row-bottom">
@@ -571,6 +633,11 @@
       </span>
     </button>
   </main>
+
+  <div class="people-head"><span>팀원별 보기</span><span id="dataAt"></span></div>
+  <section class="people" id="people">
+    <div class="people-empty">PC가 업무 데이터를 올리면 팀원 버튼이 나타납니다.</div>
+  </section>
 
   <footer class="hintline">
     <span id="footLeft">버튼을 누르면 PC 크롬이 네이버웍스를 읽고 요약해 줍니다.</span>
@@ -743,7 +810,7 @@
   }
 
   function setAllChips(kind, text) {
-    ['naverworks_status', 'naverworks_due', 'latest'].forEach(function (cmd) {
+    ['naverworks_status', 'naverworks_due', 'changes'].forEach(function (cmd) {
       setTileState(cmd, kind, text);
     });
   }
@@ -796,8 +863,9 @@
 
   function tileOf(cmd) {
     if (cmd === 'naverworks_due') return document.getElementById('tileDue');
-    if (cmd === 'latest') return document.getElementById('tileLatest');
-    return document.getElementById('tileStatus');
+    if (cmd === 'changes') return document.getElementById('tileChanges');
+    if (cmd === 'naverworks_status') return document.getElementById('tileStatus');
+    return null;
   }
 
   function setTileState(cmd, kind, text) {
@@ -1227,9 +1295,244 @@
   /*  이벤트                                                          */
   /* ---------------------------------------------------------------- */
 
+  /* ---------------------------------------------------------------- */
+  /*  v1.2 업무 데이터 — 배지 · 팀원별 보기 · 바뀐 것                 */
+  /* ---------------------------------------------------------------- */
+
+  var DATA_KEY = 'streamdeck.data.v1';
+  var BASE_KEY = 'streamdeck.baseline.v1';
+  var ST_LABEL = { p: '진행 중', t: '시작 전', h: '보류', r: '검토 중', '': '상태 없음' };
+  var data = loadJson(DATA_KEY);
+
+  function loadJson(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (err) { return null; }
+  }
+  function saveJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* 무시 */ }
+  }
+
+  /** PC가 30초마다 올리는 압축 데이터(latest&cmd=naverworks_data)를 받아 화면을 다시 그린다 */
+  function loadData(force) {
+    if (!configured()) { renderDeck(); return Promise.resolve(); }
+    if (loadData._busy && !force) return loadData._busy;
+    loadData._busy = api({ action: 'latest', cmd: 'naverworks_data' }).then(function (res) {
+      var job = res && res.ok && res.job;
+      if (job && job.summary) {
+        try {
+          var d = JSON.parse(job.summary);
+          if (d && d.v === 1 && Array.isArray(d.open)) {
+            d.at = job.updatedAt || d.at;
+            data = d;
+            saveJson(DATA_KEY, d);
+          }
+        } catch (err) { /* 잘린 데이터 등은 무시하고 이전 값 유지 */ }
+      }
+    }).catch(function () { /* 네트워크 오류 시 이전 값으로 표시 */ }).then(function () {
+      loadData._busy = null;
+      renderDeck();
+    });
+    return loadData._busy;
+  }
+
+  function todayKey(offset) {
+    var d = new Date();
+    d.setDate(d.getDate() + (offset || 0));
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  }
+  function md(key) { return key ? (parseInt(key.slice(4, 6), 10) + '/' + parseInt(key.slice(6, 8), 10)) : ''; }
+  function ownerNames(idx) {
+    return (idx || []).map(function (i) { return (data && data.people && data.people[i]) || '?'; });
+  }
+
+  /** 업무 한 줄 분류: overdue / today / tomorrow / later / none */
+  function dueBucket(due) {
+    if (!due) return 'none';
+    var t0 = todayKey(0);
+    if (due < t0) return 'overdue';
+    if (due === t0) return 'today';
+    if (due === todayKey(1)) return 'tomorrow';
+    return 'later';
+  }
+
+  function statNum(n, label, cls) {
+    return '<span class="n' + (cls ? ' ' + cls : '') + (n ? '' : ' zero') + '"><b>' + n + '</b>' + escapeHtml(label) + '</span>';
+  }
+
+  function renderDeck() {
+    var tStatus = document.getElementById('tileStatus');
+    var tDue = document.getElementById('tileDue');
+    var tChanges = document.getElementById('tileChanges');
+    var peopleEl = document.getElementById('people');
+    var atEl = document.getElementById('dataAt');
+    if (!data) {
+      atEl.textContent = '';
+      return;
+    }
+    var c = { p: 0, t: 0, h: 0, overdue: 0, today: 0, tomorrow: 0 };
+    data.open.forEach(function (row) {
+      if (c[row[3]] !== undefined) c[row[3]] += 1;
+      var b = dueBucket(row[4]);
+      if (c[b] !== undefined) c[b] += 1;
+    });
+
+    tStatus.querySelector('[data-stats]').innerHTML =
+      statNum(c.p, '진행 중') + statNum(c.t, '시작 전') + statNum(c.h, '보류');
+    tDue.querySelector('[data-stats]').innerHTML =
+      statNum(c.overdue, '기한 지남', 'bad') + statNum(c.today, '오늘', 'warn') + statNum(c.tomorrow, '내일');
+    tDue.classList.toggle('alert', c.overdue > 0);
+
+    var ch = computeChanges();
+    tChanges.querySelector('[data-stats]').innerHTML = ch.first
+      ? '<span class="n zero">처음 누르면 지금 상태를 기준으로 저장합니다</span>'
+      : statNum(ch.total, '건 바뀜', ch.total ? 'warn' : '') + (ch.baseAt ? '<span class="n">' + escapeHtml(ageText(ch.baseAt)) + ' 확인 이후</span>' : '');
+
+    atEl.textContent = data.at ? '데이터 ' + ageText(data.at) + (data.cut ? ' · 일부 생략 ' + data.cut + '건' : '') : '';
+
+    // 팀원 버튼
+    var html = [];
+    (data.people || []).forEach(function (name, i) {
+      var mine = data.open.filter(function (row) { return row[2].indexOf(i) >= 0; });
+      var doneN = (data.done || []).filter(function (row) { return row[2].indexOf(i) >= 0; }).length;
+      if (!mine.length && !doneN) return;
+      var p = 0, over = 0;
+      mine.forEach(function (row) { if (row[3] === 'p') p++; if (dueBucket(row[4]) === 'overdue') over++; });
+      html.push('<button class="person' + (over ? ' alert' : '') + '" data-person="' + escapeHtml(name) + '">' +
+        '<span class="pname">' + escapeHtml(name) + '</span>' +
+        '<span class="pstat"><b>' + mine.length + '</b>건 남음 · 진행 ' + p +
+        (over ? ' · <span class="bad">지남 ' + over + '</span>' : '') +
+        (doneN ? '<br>최근 7일 완료 ' + doneN : '') + '</span></button>');
+    });
+    peopleEl.innerHTML = html.length ? html.join('') : '<div class="people-empty">남은 업무가 있는 팀원이 없습니다.</div>';
+  }
+
+  function taskLine(row, withOwner) {
+    var bits = [];
+    var b = dueBucket(row[4]);
+    if (row[4]) bits.push(md(row[4]) + (b === 'overdue' ? ' 지남' : b === 'today' ? ' 오늘' : b === 'tomorrow' ? ' 내일' : ''));
+    if (withOwner) bits.push(ownerNames(row[2]).join(', ') || '담당 없음');
+    if (row[5]) bits.push(row[5]);
+    if (row[6]) bits.push(row[6]);
+    return '- ' + row[1] + (bits.length ? ' (' + bits.join(' · ') + ')' : '');
+  }
+
+  function openPerson(name) {
+    if (!data) { toast('아직 업무 데이터가 없습니다.'); return; }
+    var i = (data.people || []).indexOf(name);
+    var mine = data.open.filter(function (row) { return row[2].indexOf(i) >= 0; });
+    var groups = [
+      ['기한 지남', mine.filter(function (r) { return dueBucket(r[4]) === 'overdue'; })],
+      ['오늘·내일', mine.filter(function (r) { var b = dueBucket(r[4]); return b === 'today' || b === 'tomorrow'; })],
+      ['진행 중', mine.filter(function (r) { var b = dueBucket(r[4]); return r[3] === 'p' && (b === 'later' || b === 'none'); })],
+      ['시작 전', mine.filter(function (r) { var b = dueBucket(r[4]); return r[3] !== 'p' && r[3] !== 'h' && (b === 'later' || b === 'none'); })],
+      ['보류', mine.filter(function (r) { var b = dueBucket(r[4]); return r[3] === 'h' && (b === 'later' || b === 'none'); })]
+    ];
+    var lines = ['### 👤 ' + name, '_남은 업무 ' + mine.length + '건_', ''];
+    groups.forEach(function (g) {
+      if (!g[1].length) return;
+      lines.push('**' + g[0] + '** — ' + g[1].length + '건');
+      g[1].forEach(function (row) {
+        lines.push(taskLine(row, false) + (g[0] === '기한 지남' || g[0] === '오늘·내일' ? ' · ' + ST_LABEL[row[3] || ''] : ''));
+      });
+      lines.push('');
+    });
+    var done = (data.done || []).filter(function (row) { return row[2].indexOf(i) >= 0; });
+    if (done.length) {
+      lines.push('**최근 7일 완료** — ' + done.length + '건');
+      done.slice(0, 8).forEach(function (row) { lines.push('- ' + row[1] + ' (' + md(row[3]) + ' 완료)'); });
+    }
+    if (!mine.length && !done.length) lines.push('남은 업무가 없습니다.');
+    showResult({ cmd: 'local:person:' + name, summary: lines.join('\n'), updatedAt: data.at, meta: {} }, false,
+      '‘다시 실행’ = 최신 데이터로 새로고침');
+  }
+
+  /** 기준(마지막으로 '바뀐 것'을 본 시점)과 지금을 비교 */
+  function computeChanges() {
+    var base = loadJson(BASE_KEY);
+    var out = { first: !base, total: 0, added: [], done: [], gone: [], changed: [], baseAt: base && base.at };
+    if (!base || !data) return out;
+    var cur = {};
+    data.open.forEach(function (row) { cur[row[0]] = row; });
+    var doneIds = {};
+    (data.done || []).forEach(function (row) { doneIds[row[0]] = row; });
+    Object.keys(cur).forEach(function (id) {
+      var row = cur[id];
+      var old = base.tasks[id];
+      if (!old) { out.added.push(row); return; }
+      var diffs = [];
+      if ((old.due || '') !== (row[4] || '')) diffs.push('기한 ' + (md(old.due) || '없음') + ' → ' + (md(row[4]) || '없음'));
+      if ((old.st || '') !== (row[3] || '')) diffs.push(ST_LABEL[old.st || ''] + ' → ' + ST_LABEL[row[3] || '']);
+      var on = ownerNames(row[2]).join(', ');
+      if ((old.owners || '') !== on) diffs.push('담당 ' + (old.owners || '없음') + ' → ' + (on || '없음'));
+      if (diffs.length) out.changed.push({ row: row, diffs: diffs });
+    });
+    Object.keys(base.tasks).forEach(function (id) {
+      if (cur[id]) return;
+      if (doneIds[id]) out.done.push({ title: base.tasks[id].title, owners: base.tasks[id].owners });
+      // 데이터가 용량 때문에 일부 생략된 날은 '빠짐'을 판단할 수 없으므로 건너뛴다
+      else if (!data.cut) out.gone.push({ title: base.tasks[id].title, owners: base.tasks[id].owners });
+    });
+    out.total = out.added.length + out.done.length + out.gone.length + out.changed.length;
+    return out;
+  }
+
+  function saveBaseline() {
+    if (!data) return;
+    var tasks = {};
+    data.open.forEach(function (row) {
+      tasks[row[0]] = { title: row[1], owners: ownerNames(row[2]).join(', '), st: row[3] || '', due: row[4] || '' };
+    });
+    saveJson(BASE_KEY, { at: new Date().toISOString(), dataAt: data.at, tasks: tasks });
+  }
+
+  function openChanges() {
+    if (!configured()) { openSettings(); return; }
+    setTileState('changes', 'running', '불러오는 중');
+    loadData(true).then(function () {
+      setTileState('changes', 'ok', '확인함');
+      if (!data) { showError('🆕 지난번 이후 바뀐 것', '아직 PC에서 올라온 업무 데이터가 없습니다. PC 확장프로그램(v1.2)이 켜져 있는지 확인하세요.'); return; }
+      var ch = computeChanges();
+      var lines = ['### 🆕 지난번 이후 바뀐 것'];
+      if (ch.first) {
+        lines.push('_처음 확인이라 지금 상태(남은 업무 ' + data.open.length + '건)를 기준으로 저장했습니다. 다음부터 바뀐 것만 보여 줍니다._');
+      } else if (!ch.total) {
+        lines.push('_' + ageText(ch.baseAt) + ' 확인한 뒤로 바뀐 것이 없습니다._');
+      } else {
+        lines.push('_' + ageText(ch.baseAt) + ' 확인 이후 ' + ch.total + '건_', '');
+        if (ch.added.length) {
+          lines.push('**새로 생김** — ' + ch.added.length + '건');
+          ch.added.forEach(function (row) { lines.push(taskLine(row, true)); });
+          lines.push('');
+        }
+        if (ch.done.length) {
+          lines.push('**완료됨** — ' + ch.done.length + '건');
+          ch.done.forEach(function (t) { lines.push('- ' + t.title + (t.owners ? ' (' + t.owners + ')' : '')); });
+          lines.push('');
+        }
+        if (ch.changed.length) {
+          lines.push('**변경됨** — ' + ch.changed.length + '건');
+          ch.changed.forEach(function (c) { lines.push('- ' + c.row[1] + ' — ' + c.diffs.join(' · ')); });
+          lines.push('');
+        }
+        if (ch.gone.length) {
+          lines.push('**목록에서 빠짐**(완료 처리됐거나 삭제됨) — ' + ch.gone.length + '건');
+          ch.gone.forEach(function (t) { lines.push('- ' + t.title + (t.owners ? ' (' + t.owners + ')' : '')); });
+        }
+      }
+      saveBaseline();
+      showResult({ cmd: 'local:changes', summary: lines.join('\n'), updatedAt: data.at, meta: {} }, false,
+        '지금 시점을 새 기준으로 저장했습니다');
+      renderDeck();
+    });
+  }
+
+  document.getElementById('people').addEventListener('click', function (event) {
+    var btn = event.target.closest && event.target.closest('[data-person]');
+    if (btn) openPerson(btn.getAttribute('data-person'));
+  });
+
   document.getElementById('tileStatus').addEventListener('click', function () { run('naverworks_status'); });
   document.getElementById('tileDue').addEventListener('click', function () { run('naverworks_due'); });
-  document.getElementById('tileLatest').addEventListener('click', function () { run('latest'); });
+  document.getElementById('tileChanges').addEventListener('click', function () { openChanges(); });
 
   document.getElementById('openSettings').addEventListener('click', openSettings);
   document.getElementById('closeSettings').addEventListener('click', function () { closeSheets(); });
@@ -1282,6 +1585,14 @@
   document.getElementById('rerunResult').addEventListener('click', function () {
     var cmd = els.resultSheet.dataset.cmd || 'naverworks_status';
     closeSheets();
+    // 아이패드에서 계산하는 화면(팀원별·바뀐 것)은 최신 데이터를 다시 받아 다시 연다
+    if (cmd.indexOf('local:') === 0) {
+      var parts = cmd.split(':');
+      loadData(true).then(function () {
+        if (parts[1] === 'person') openPerson(parts.slice(2).join(':'));
+      });
+      return;
+    }
     // '다시 실행'은 미리 만든 요약 대신 PC에 지금 새로 읽기를 요청한다
     run(cmd === 'latest' ? 'latest' : cmd, { force: true });
   });
@@ -1352,7 +1663,7 @@
 
   // 현장 디버깅용 (iPad 사파리 콘솔에서 확인 가능)
   window.__streamdeck = {
-    version: '1.1.1',
+    version: '1.2.0',
     mdToHtml: mdToHtml,
     showResult: showResult,
     openSettings: openSettings,
@@ -1363,10 +1674,14 @@
   setInterval(tickClock, 1000);
   checkConnection();
   // 홈 화면 앱으로 다시 돌아오면 연결 상태를 새로 확인하고, 켜 두는 동안 1분마다 갱신
+  renderDeck();   // 기기에 저장된 마지막 데이터로 먼저 그리고
+  loadData();     // 서버의 최신 데이터로 다시 그린다
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') checkConnection();
+    if (document.visibilityState === 'visible') { checkConnection(); loadData(); }
   });
-  setInterval(function () { if (!active && document.visibilityState === 'visible') checkConnection(); }, 60000);
+  setInterval(function () {
+    if (!active && document.visibilityState === 'visible') { checkConnection(); loadData(); }
+  }, 60000);
 
   if (!configured()) {
     setTimeout(openSettings, 400);
