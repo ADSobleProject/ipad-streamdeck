@@ -184,16 +184,24 @@
     justify-content: space-between;
     align-items: baseline;
     margin: 24px 4px 12px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--muted);
   }
   .people-head span:last-child { font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; }
   .people {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 14px;
+    align-content: start;
   }
+  .person .pstat span { white-space: nowrap; }
+  .person .ptasks { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--line); }
+  .person .ptask { display: flex; align-items: baseline; gap: 7px; font-size: 14.5px; color: #d5e0ec; min-width: 0; }
+  .person .ptask .pd { flex: none; font-size: 12.5px; font-weight: 700; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .person .ptask .pd.red { color: var(--red); }
+  .person .ptask .pd.amber { color: var(--amber); }
+  .person .ptask .pt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .people-empty { color: #66738a; font-size: 13px; padding: 8px 4px; }
   .person {
     border: 1px solid var(--line);
@@ -211,9 +219,9 @@
     transition: transform 0.12s ease, border-color 0.2s ease;
   }
   .person:active { transform: scale(0.97); }
-  .person .pname { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
-  .person .pstat { font-size: 12.5px; color: #a9b8ca; font-variant-numeric: tabular-nums; line-height: 1.5; word-break: keep-all; }
-  .person .pstat b { color: var(--text); font-size: 15px; }
+  .person .pname { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+  .person .pstat { font-size: 14.5px; color: #a9b8ca; font-variant-numeric: tabular-nums; line-height: 1.5; word-break: keep-all; }
+  .person .pstat b { color: var(--text); font-size: 18px; }
   .person .pstat .bad { color: var(--red); font-weight: 700; }
   .person.alert { border-color: rgba(255, 107, 107, 0.5); }
 
@@ -225,9 +233,14 @@
     min-height: 0;
   }
 
+  /* 아이패드 세로(810px)에서도 타일 3개를 한 줄로 — 대신 여백·아이콘을 줄인다 */
   @media (orientation: portrait) and (max-width: 900px) {
-    .deck { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tile.wide { grid-column: 1 / -1; min-height: 150px; }
+    .deck { gap: 12px; }
+    .deck .tile { padding: 18px 16px 14px; min-height: 0; }
+    .deck .tile .ico { font-size: 28px; }
+    .deck .tile .label { font-size: 18px; }
+    .deck .tile .desc { display: none; }
+    .deck .stats .n b { font-size: 24px; }
   }
 
   @media (max-width: 620px) {
@@ -288,7 +301,7 @@
 
   .tile .desc {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
     line-height: 1.5;
   }
@@ -469,7 +482,45 @@
   .sbtn:disabled { opacity: 0.5; }
 
   /* 결과 마크다운 */
-  .md { font-size: 15px; line-height: 1.72; color: #dde7f3; }
+  .md { font-size: 17px; line-height: 1.7; color: #dde7f3; word-break: keep-all; overflow-wrap: break-word; }
+  .md em { font-size: 14px; }
+
+  /* ---------------- v1.4 업무 카드 (팀원별·바뀐 것) ---------------- */
+  .tsec { margin: 4px 0 22px; }
+  .tsec-h {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 17px; font-weight: 800; margin: 0 2px 10px; color: #fff;
+  }
+  .tsec-h .cnt {
+    font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08); color: #c8d4e3; font-variant-numeric: tabular-nums;
+  }
+  .tsec-h.red { color: #ff8a8a; }
+  .tsec-h.amber { color: #ffd479; }
+  .tsec-h.green { color: #6fe3b8; }
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px; }
+  .tcard {
+    position: relative; display: block; text-decoration: none; color: var(--text);
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 44px 13px 16px;
+    background: rgba(255, 255, 255, 0.035);
+  }
+  a.tcard:active { background: rgba(76, 141, 255, 0.14); border-color: rgba(76, 141, 255, 0.45); }
+  .tcard.red { border-left: 4px solid var(--red); }
+  .tcard.amber { border-left: 4px solid var(--amber); }
+  .tcard.green { border-left: 4px solid var(--green); }
+  .tcard .tt { font-size: 18px; font-weight: 700; line-height: 1.4; letter-spacing: -0.3px; word-break: keep-all; overflow-wrap: break-word; }
+  .tcard .tm { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .tcard .go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--blue); }
+  .tag {
+    font-size: 13.5px; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+    background: rgba(255, 255, 255, 0.07); color: #c8d4e3; font-variant-numeric: tabular-nums;
+  }
+  .tag.red { background: rgba(255, 107, 107, 0.16); color: #ffb3b3; font-weight: 700; }
+  .tag.amber { background: rgba(240, 180, 41, 0.16); color: #ffd479; font-weight: 700; }
+  .tag.blue { background: rgba(76, 141, 255, 0.16); color: #a9c8ff; }
+  .tag.green { background: rgba(56, 211, 159, 0.14); color: #8be8c5; }
+  .tag.ghost { background: transparent; border: 1px solid var(--line); color: #94a3b8; }
+  .tnote { color: var(--muted); font-size: 15px; margin: 2px 2px 18px; }
   .md h1, .md h2, .md h3, .md h4 {
     margin: 20px 0 8px;
     line-height: 1.35;
@@ -1411,11 +1462,20 @@
       if (!mine.length && !doneN) return;
       var p = 0, over = 0;
       mine.forEach(function (row) { if (row[3] === 'p') p++; if (dueBucket(row[4]) === 'overdue') over++; });
+      // 가장 급한 2건(기한 빠른 순, 기한 없는 것은 뒤) — data.open 은 이미 기한순
+      var top = mine.filter(function (r) { return r[4]; }).concat(mine.filter(function (r) { return !r[4]; })).slice(0, 2);
+      var topHtml = top.map(function (r) {
+        var b = dueBucket(r[4]);
+        var cls = b === 'overdue' ? 'red' : (b === 'today' || b === 'tomorrow') ? 'amber' : '';
+        var dl = r[4] ? (b === 'today' ? '오늘' : b === 'tomorrow' ? '내일' : md(r[4])) : '—';
+        return '<span class="ptask"><span class="pd ' + cls + '">' + escapeHtml(dl) + '</span><span class="pt">' + escapeHtml(r[1]) + '</span></span>';
+      }).join('');
       html.push('<button class="person' + (over ? ' alert' : '') + '" data-person="' + escapeHtml(name) + '">' +
         '<span class="pname">' + escapeHtml(name) + '</span>' +
-        '<span class="pstat"><b>' + mine.length + '</b>건 남음 · 진행 ' + p +
+        '<span class="pstat"><span><b>' + mine.length + '</b>건 남음</span> · <span>진행 ' + p + '</span>' +
         (over ? ' · <span class="bad">지남 ' + over + '</span>' : '') +
-        (doneN ? '<br>최근 7일 완료 ' + doneN : '') + '</span></button>');
+        (doneN ? ' · <span>7일 완료 ' + doneN + '</span>' : '') + '</span>' +
+        (topHtml ? '<span class="ptasks">' + topHtml + '</span>' : '') + '</button>');
     });
     peopleEl.innerHTML = html.length ? html.join('') : '<div class="people-empty">남은 업무가 있는 팀원이 없습니다.</div>';
   }
@@ -1457,23 +1517,79 @@
       ['시작 전', mine.filter(function (r) { var b = dueBucket(r[4]); return r[3] !== 'p' && r[3] !== 'h' && (b === 'later' || b === 'none'); })],
       ['보류', mine.filter(function (r) { var b = dueBucket(r[4]); return r[3] === 'h' && (b === 'later' || b === 'none'); })]
     ];
-    var lines = ['### 👤 ' + name, '_남은 업무 ' + mine.length + '건_', ''];
+    var tones = { '기한 지남': 'red', '오늘·내일': 'amber' };
+    var html = [];
+    var copy = ['👤 ' + name + ' — 남은 업무 ' + mine.length + '건', ''];
     groups.forEach(function (g) {
       if (!g[1].length) return;
-      lines.push('**' + g[0] + '** — ' + g[1].length + '건');
-      g[1].forEach(function (row) {
-        lines.push(taskLine(row, false) + (g[0] === '기한 지남' || g[0] === '오늘·내일' ? ' · ' + ST_LABEL[row[3] || ''] : ''));
-      });
-      lines.push('');
+      var tone = tones[g[0]] || '';
+      html.push(section(g[0], tone, g[1].map(function (row) { return openCard(row, tone, false); })));
+      copy.push('[' + g[0] + ']');
+      g[1].forEach(function (row) { copy.push('- ' + row[1] + (row[4] ? ' (' + md(row[4]) + ')' : '')); });
+      copy.push('');
     });
     var done = (data.done || []).filter(function (row) { return row[2].indexOf(i) >= 0; });
     if (done.length) {
-      lines.push('**최근 7일 완료** — ' + done.length + '건');
-      done.slice(0, 8).forEach(function (row) { lines.push('- ' + linked(row[0], row[1]) + ' (' + md(row[3]) + ' 완료)'); });
+      html.push(section('최근 7일 완료', 'green', done.slice(0, 10).map(function (row) {
+        return card(row[0], row[1], ['<span class="tag green">' + escapeHtml(md(row[3])) + ' 완료</span>'], '');
+      })));
+      copy.push('[최근 7일 완료]');
+      done.slice(0, 10).forEach(function (row) { copy.push('- ' + row[1] + ' (' + md(row[3]) + ' 완료)'); });
     }
-    if (!mine.length && !done.length) lines.push('남은 업무가 없습니다.');
-    showResult({ cmd: 'local:person:' + name, summary: lines.join('\n'), updatedAt: data.at, meta: {} }, false,
-      '‘다시 실행’ = 최신 데이터로 새로고침');
+    if (!mine.length && !done.length) html.push('<p class="tnote">남은 업무가 없습니다.</p>');
+    showCustom({
+      title: '👤 ' + name + ' · 남은 업무 ' + mine.length + '건',
+      meta: fmtWhen(data.at) + ' 기준 · 업무를 누르면 네이버웍스에서 열림',
+      html: html.join(''),
+      cmd: 'local:person:' + name,
+      copy: copy.join('\n').trim()
+    });
+  }
+
+  /* ---- 카드 그리기 ---- */
+  function dueTag(due) {
+    if (!due) return '';
+    var b = dueBucket(due);
+    var cls = b === 'overdue' ? 'red' : (b === 'today' || b === 'tomorrow') ? 'amber' : '';
+    var txt = md(due) + (b === 'overdue' ? ' 지남' : b === 'today' ? ' 오늘' : b === 'tomorrow' ? ' 내일' : ' 마감');
+    return '<span class="tag ' + cls + '">' + escapeHtml(txt) + '</span>';
+  }
+  function stTag(st) {
+    var cls = st === 'p' ? 'blue' : st === 'h' ? 'ghost' : '';
+    return '<span class="tag ' + cls + '">' + escapeHtml(ST_LABEL[st || '']) + '</span>';
+  }
+  function plainTag(text, cls) {
+    return text ? '<span class="tag ' + (cls || 'ghost') + '">' + escapeHtml(text) + '</span>' : '';
+  }
+  function card(id, title, tags, tone) {
+    var href = taskUrl(id);
+    var tag = href ? 'a' : 'div';
+    return '<' + tag + ' class="tcard ' + (tone || '') + '"' +
+      (href ? ' href="' + escapeHtml(href) + '" target="_blank" rel="noopener"' : '') + '>' +
+      '<div class="tt">' + escapeHtml(title) + '</div>' +
+      (tags.filter(Boolean).length ? '<div class="tm">' + tags.filter(Boolean).join('') + '</div>' : '') +
+      (href ? '<span class="go">↗</span>' : '') + '</' + tag + '>';
+  }
+  /** 남은 업무 한 건: 기한·상태·(담당)·카테고리·브랜드 태그 */
+  function openCard(row, tone, withOwner) {
+    return card(row[0], row[1], [
+      dueTag(row[4]), stTag(row[3]),
+      withOwner ? plainTag(ownerNames(row[2]).join(', ') || '담당 없음', '') : '',
+      plainTag(row[5]), plainTag(row[6])
+    ], tone);
+  }
+  function section(label, tone, cards) {
+    return '<div class="tsec"><div class="tsec-h ' + (tone || '') + '">' + escapeHtml(label) +
+      '<span class="cnt">' + cards.length + '</span></div><div class="tgrid">' + cards.join('') + '</div></div>';
+  }
+  function showCustom(o) {
+    els.resultTitle.textContent = o.title;
+    els.resultMeta.textContent = o.meta || '';
+    els.resultBody.innerHTML = o.html;
+    els.resultBody.scrollTop = 0;
+    els.resultSheet.dataset.cmd = o.cmd || '';
+    els.resultSheet.dataset.summary = o.copy || '';
+    openSheet(els.resultSheet);
   }
 
   /** 기준(마지막으로 '바뀐 것'을 본 시점)과 지금을 비교 */
@@ -1522,36 +1638,53 @@
       setTileState('changes', 'ok', '확인함');
       if (!data) { showError('🆕 지난번 이후 바뀐 것', '아직 PC에서 올라온 업무 데이터가 없습니다. PC 확장프로그램(v1.2)이 켜져 있는지 확인하세요.'); return; }
       var ch = computeChanges();
-      var lines = ['### 🆕 지난번 이후 바뀐 것'];
+      var html = [];
+      var copy = ['🆕 지난번 이후 바뀐 것'];
+      var sub;
       if (ch.first) {
-        lines.push('_처음 확인이라 지금 상태(남은 업무 ' + data.open.length + '건)를 기준으로 저장했습니다. 다음부터 바뀐 것만 보여 줍니다._');
+        sub = '처음 확인이라 지금 상태를 기준으로 저장했습니다';
+        html.push('<p class="tnote">지금 남은 업무 ' + data.open.length + '건을 기준으로 저장했습니다. 다음부터 바뀐 것만 보여 줍니다.</p>');
       } else if (!ch.total) {
-        lines.push('_' + ageText(ch.baseAt) + ' 확인한 뒤로 바뀐 것이 없습니다._');
+        sub = ageText(ch.baseAt) + ' 확인 이후 변화 없음';
+        html.push('<p class="tnote">' + escapeHtml(ageText(ch.baseAt)) + ' 확인한 뒤로 바뀐 것이 없습니다.</p>');
       } else {
-        lines.push('_' + ageText(ch.baseAt) + ' 확인 이후 ' + ch.total + '건_', '');
+        sub = ageText(ch.baseAt) + ' 확인 이후 ' + ch.total + '건';
         if (ch.added.length) {
-          lines.push('**새로 생김** — ' + ch.added.length + '건');
-          ch.added.forEach(function (row) { lines.push(taskLine(row, true)); });
-          lines.push('');
+          html.push(section('새로 생김', 'amber', ch.added.map(function (row) { return openCard(row, '', true); })));
+          copy.push('[새로 생김]');
+          ch.added.forEach(function (row) { copy.push('- ' + row[1] + ' (' + (ownerNames(row[2]).join(', ') || '담당 없음') + ')'); });
         }
         if (ch.done.length) {
-          lines.push('**완료됨** — ' + ch.done.length + '건');
-          ch.done.forEach(function (t) { lines.push('- ' + linked(t.id, t.title) + (t.owners ? ' (' + t.owners + ')' : '')); });
-          lines.push('');
+          html.push(section('완료됨', 'green', ch.done.map(function (t) {
+            return card(t.id, t.title, [plainTag(t.owners, ''), '<span class="tag green">완료</span>'], '');
+          })));
+          copy.push('[완료됨]');
+          ch.done.forEach(function (t) { copy.push('- ' + t.title + (t.owners ? ' (' + t.owners + ')' : '')); });
         }
         if (ch.changed.length) {
-          lines.push('**변경됨** — ' + ch.changed.length + '건');
-          ch.changed.forEach(function (c) { lines.push('- ' + linked(c.row[0], c.row[1]) + ' — ' + c.diffs.join(' · ')); });
-          lines.push('');
+          html.push(section('변경됨', '', ch.changed.map(function (c) {
+            return card(c.row[0], c.row[1], c.diffs.map(function (d) { return plainTag(d, 'amber'); })
+              .concat([plainTag(ownerNames(c.row[2]).join(', '), '')]), '');
+          })));
+          copy.push('[변경됨]');
+          ch.changed.forEach(function (c) { copy.push('- ' + c.row[1] + ' — ' + c.diffs.join(' · ')); });
         }
         if (ch.gone.length) {
-          lines.push('**목록에서 빠짐**(완료 처리됐거나 삭제됨) — ' + ch.gone.length + '건');
-          ch.gone.forEach(function (t) { lines.push('- ' + t.title + (t.owners ? ' (' + t.owners + ')' : '')); });
+          html.push(section('목록에서 빠짐 (완료 처리됐거나 삭제됨)', '', ch.gone.map(function (t) {
+            return card('', t.title, [plainTag(t.owners, '')], '');
+          })));
+          copy.push('[목록에서 빠짐]');
+          ch.gone.forEach(function (t) { copy.push('- ' + t.title); });
         }
       }
       saveBaseline();
-      showResult({ cmd: 'local:changes', summary: lines.join('\n'), updatedAt: data.at, meta: {} }, false,
-        '지금 시점을 새 기준으로 저장했습니다');
+      showCustom({
+        title: '🆕 지난번 이후 바뀐 것',
+        meta: sub + ' · 지금 시점을 새 기준으로 저장함',
+        html: html.join(''),
+        cmd: 'local:changes',
+        copy: copy.join('\n')
+      });
       renderDeck();
     });
   }
@@ -1694,7 +1827,7 @@
 
   // 현장 디버깅용 (iPad 사파리 콘솔에서 확인 가능)
   window.__streamdeck = {
-    version: '1.3.0',
+    version: '1.4.0',
     mdToHtml: mdToHtml,
     showResult: showResult,
     openSettings: openSettings,
